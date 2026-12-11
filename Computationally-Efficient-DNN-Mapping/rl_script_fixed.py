@@ -106,46 +106,72 @@ def getmapping(state):
     memmap  = [[], [], [], []]
     currlpf = [1]*9
 
-    # Spatial: contiguous prefix, product <= 256 PEs
-    sp_ids   = set()
+    # Spatial: contiguous prefix, product <= 256 PEs,
+    # while ensuring the cumulative GlobalBuffer tile remains feasible.
+    sp_ids = set()
     total_pe = 1
+
     for tup in state:
         loopid, lpf = tup
-        if total_pe * lpf <= 256:
-            total_pe         *= lpf
-            currlpf[loopid-1] *= lpf
+
+        gb_test = currlpf.copy()
+        gb_test[loopid - 1] *= lpf
+        gb_size = sum(
+            calculateMem(gb_test, op) for op in ['W', 'O', 'I']
+        )
+
+        if total_pe * lpf <= 256 and gb_size <= 108000:
+            total_pe *= lpf
+            currlpf[loopid - 1] *= lpf
             memmap[0].append(tup)
             sp_ids.add(id(tup))
         else:
             break
 
-    # RF: try each remaining; skip (don't break) if doesn't fit
+    # RF: both the RF tile and cumulative GlobalBuffer tile
+    # must fit their respective capacities.
     remaining = [t for t in state if id(t) not in sp_ids]
-    rf_currlpf  = [1]*9
+    rf_currlpf = [1] * 9
     rf_ids = set()
+
     for tup in remaining:
         loopid, lpf = tup
-        test = rf_currlpf.copy()
-        test[loopid-1] *= lpf
-        if sum(calculateMem(test, op) for op in ['W','O','I']) <= 672:
-            rf_currlpf[loopid-1]  *= lpf
-            currlpf[loopid-1]     *= lpf
+
+        rf_test = rf_currlpf.copy()
+        rf_test[loopid - 1] *= lpf
+
+        gb_test = currlpf.copy()
+        gb_test[loopid - 1] *= lpf
+
+        rf_size = sum(
+            calculateMem(rf_test, op) for op in ['W', 'O', 'I']
+        )
+        gb_size = sum(
+            calculateMem(gb_test, op) for op in ['W', 'O', 'I']
+        )
+
+        if rf_size <= 672 and gb_size <= 108000:
+            rf_currlpf[loopid - 1] *= lpf
+            currlpf[loopid - 1] *= lpf
             memmap[1].append(tup)
             rf_ids.add(id(tup))
 
-    # SharedMem: try each remaining; skip if doesn't fit
+    # SharedMem: cumulative tile must fit GlobalBuffer capacity.
     remaining2 = [t for t in remaining if id(t) not in rf_ids]
     sm_ids = set()
+
     for tup in remaining2:
         loopid, lpf = tup
+
         test = currlpf.copy()
-        test[loopid-1] *= lpf
-        if sum(calculateMem(test, op) for op in ['W','O','I']) <= 108000:
-            currlpf[loopid-1] *= lpf
+        test[loopid - 1] *= lpf
+
+        if sum(calculateMem(test, op) for op in ['W', 'O', 'I']) <= 108000:
+            currlpf[loopid - 1] *= lpf
             memmap[2].append(tup)
             sm_ids.add(id(tup))
 
-    # DRAM: everything else
+    # DRAM: everything else.
     placed = sp_ids | rf_ids | sm_ids
     for tup in state:
         if id(tup) not in placed:
