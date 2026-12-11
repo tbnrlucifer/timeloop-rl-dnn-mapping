@@ -66,3 +66,13 @@ Forensic comparison on `pointwise` Seed 1 confirms a genuine hardware-physics pr
 1. **Two-Way Complementarity Proven:** Standalone `RL-only` converges rapidly on $3\times3\times3$ convolutions (`+1.06%` AUC vs. `GAMMA-only`, `p = 0.00004`) but plateaus early (`eval_med = 26` on `channel-heavy`, `71` on `baseline`) and collapses `3.00×` on memory-bound `pointwise`. Standalone `GAMMA-only` is proxy-free and robust (`+19.80%` vs. `RL-only`, `p = 0.03934`) but suffers a slow cold start.
 2. **Plan 1A (`Proxy+Util → GAMMA`) Captures Both Strengths:** On compute-rich $3\times3\times3$ layers, `Plan 1A` retains 100% of RL's fast early convergence (`+0.99%` AUC vs. `GAMMA-only`, `p = 0.00085`), significantly beats standalone `RL-only` (`+0.33%`, `p = 0.03277`), beats `GAMMA-only` on all `4/4` $3\times3\times3$ workloads (`+0.21%`) with tighter cross-seed stability (`baseline` CV `0.56% → 0.19%`), and escapes RL's `pointwise` trap (`+66.65%` over `RL-only`).
 3. **Regime-Dependent Choice (`Plan 1A` vs. `Plan 1B`):** On compute-rich $3\times3\times3$ layers, fixing the zero-cost proxy (`Plan 1A`) outperforms spending `120` simulator calls on cold-start real-EDP PPO (`Plan 1B`), which suffers sample starvation on `channel-heavy` (`-1.43%`). On memory-bound $1\times1\times1$ layers where the reuse proxy is misaligned, direct real-EDP PPO (`Plan 1B`) achieves `5/5` exact-optimal convergence (`CV = 0.00%`).
+
+---
+
+## 6. Visual Summary
+
+### 4-Way Verdict & Complementarity Map
+![4-Way Verdict and Complementarity Map](two_stage_acc03_4way_100run_verdict.png)
+
+### 5-Workload Anytime Convergence & Final `@420` Spread
+![5-Workload Anytime Convergence and Final Spread](two_stage_acc03_4way_5wl_curves.png)
